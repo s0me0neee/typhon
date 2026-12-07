@@ -46,6 +46,7 @@ pub fn world_gen(world: &mut World, conf: &WorldGenConf) -> Result<()> {
     let mut elevations: Vec<f32> =
         world.cells.iter().map(|c| c.terrain.elevation).collect();
     elevations.sort_by(|a, b| a.partial_cmp(b).unwrap());
+
     let qot = |ratio: f64| {
         elevations[((elevations.len() - 1) as f64 * ratio) as usize]
     };
@@ -70,7 +71,8 @@ pub fn world_gen(world: &mut World, conf: &WorldGenConf) -> Result<()> {
         let peak = qot(0.98);
         for cell in &mut world.cells {
             let mid = (world.height - 1) as f32 / 2.0;
-            let eq = 1.0 - (cell.v as f32 - mid).abs() / (mid);
+            // 1 at the equator, 0 at the poles.
+            let eq = 1.0 - ((cell.v as f32 - mid).abs() / mid).powf(0.7);
             let above_sea = ((cell.terrain.elevation - water)
                 / (peak - water).max(f32::EPSILON))
             .max(0.0);

@@ -1,7 +1,7 @@
 # Afterlives (working title, alt. 《天命》)
 
-> Status: **design** — rules settled for the MVP (§14); architecture in progress (§16). No code yet.
-> Last updated: 2026-11-13
+> Status: **design** — rules settled for the MVP (§14); architecture in progress (§16). Code has started: world generation and the map view.
+> Last updated: 2026-11-24
 
 ## 1. Pitch
 
@@ -170,9 +170,9 @@ Several small trees. Every entry needs at least one prerequisite (★ = known so
 
 | Entry | Era | Requires | Enables |
 |---|---|---|---|
-| Farming ★ | Bronze | — | grain from fertile triangles |
+| Farming ★ | Bronze | — | grain from fertile hexes |
 | Herding ★ | Bronze | — | livestock, wool |
-| Irrigation ★ | Bronze | Farming | farming on dry triangles near water |
+| Irrigation ★ | Bronze | Farming | farming on dry hexes near water |
 | Granaries | Iron | Pottery, Masonry | food storage, famine buffer |
 | Crop rotation | Iron | Farming, Herding | higher fertility over time |
 | Iron plough | Iron | Iron working, Farming | more grain per farmer |
@@ -237,7 +237,7 @@ Several small trees. Every entry needs at least one prerequisite (★ = known so
 | Scribal bureaucracy | Iron | Early writing, Kingship | records of land and people |
 | Standing army | Iron | Kingship, Tribute | professional soldiers |
 | Census and taxation | Iron | Scribal bureaucracy, Mathematics | accurate taxes, less leakage |
-| Provincial governors | Classical | Scribal bureaucracy, Roads | rule over distant triangles |
+| Provincial governors | Classical | Scribal bureaucracy, Roads | rule over distant hexes |
 | Civil service | Classical | Scribal bureaucracy, Schools | merit officials, less corruption |
 
 **Civics: law and economy**
@@ -282,7 +282,7 @@ About 55 entries: 14 known at the start, ~20 Iron, ~21 Classical.
 - Deposits are uneven. Bronze needs both copper and tin, so trade and war over deposits arise without scripting.
 - Every project on the tech tree consumes named materials and skilled labor — this is what "building is physical" means in practice.
 - **Coded vs. GM:** rules track stocks and flows each month. Each settlement produces materials (land × workers × tech), eats food, and stores the rest. Goods move along routes. Prices follow local supply and demand. Taxes are a share of output set by law. The GM handles the free-form parts: new institutions (banks, guilds), trade deals, monopolies.
-- **Who gets the output:** a held triangle's output goes to its holder, minus the state's tax (rate set by law). An unheld triangle's output goes to the state. States and named people each have their own purse and stockpiles (organizations later). Population pools live off a share of local output.
+- **Who gets the output:** a held hex's output goes to its holder, minus the state's tax (rate set by law). An unheld hex's output goes to the state. States and named people each have their own purse and stockpiles (organizations later). Population pools live off a share of local output.
 - **Trade:** merchant characters (NPCs and AIs) buy goods where they are cheap and sell where they are dear, carrying them along routes. Busy paths become recognized trade routes on the map. States can tax, protect or ban trade by law. Nothing is scripted; price gaps create the routes.
 - Food surplus is the root of everything else: it decides how many people can be anything other than farmers (artisans, soldiers, scholars), and so drives research (§10.1).
 
@@ -290,12 +290,12 @@ About 55 entries: 14 known at the start, ~20 Iron, ~21 Classical.
 
 - **Generated world, new each run** (a flat map wrapping left–right). AIs know real-world geology and geography in general, but not where anything is on this world — they have to explore and prospect.
 - **The whole planet exists from the start, but nobody inside knows all of it.** Like Civ 6's fog of war, each person and state knows only its own region and whatever travelers, traders and explorers have brought back. Maps are knowledge that can be drawn, traded, stolen and lost. Spectators see everything.
-- **Triangle tiles:** the world is a flat 2D grid of triangles that wraps horizontally: the left and right edges connect (a cylinder, like Civ); the top and bottom are edges. Each triangle has terrain and capabilities (water, trees, ore, building slots) and can be owned.
-- **Triangle contents (starting set, more later):** terrain type (plains, forest, hills, mountains, marsh, desert, coast, sea), fertility, water access, optional deposits from the materials list (§10.3), and building slots set by terrain. Output = workers × yield (terrain, deposit, building) × tech level. Buildings (farms, mines, workshops, walls, large buildings) take slots and change the yield.
-- **Settlements are collections of triangles.**
-- **Ownership:** states declare which triangles they own, and borders follow from that. People can hold an area of triangles. Each triangle has exactly one owner state and at most one holder. How holding is gained, transferred or revoked is set by each state's laws, and the GM applies them case by case.
-- **Routes run along triangle edges:** roads are built along edges, and rivers and coasts follow them too. They form fast paths across the mesh. Trade, news, armies, migrants and plague all travel along routes at the route's speed; off-route movement crosses tiles at terrain speed.
-- State borders follow from which triangles a state owns.
+- **Hex tiles:** the world is a flat 2D grid of hexes that wraps horizontally: the left and right edges connect (a cylinder, like Civ); the top and bottom are edges. Each hex has six neighbors, has terrain and capabilities (water, trees, ore, building slots) and can be owned.
+- **Hex contents (starting set, more later):** terrain type (plains, forest, hills, mountains, marsh, desert, coast, sea), elevation, temperature (from latitude and elevation), fertility, water access, optional deposits from the materials list (§10.3), and building slots set by terrain. Output = workers × yield (terrain, deposit, building) × tech level. Buildings (farms, mines, workshops, walls, large buildings) take slots and change the yield.
+- **Settlements are collections of hexes.**
+- **Ownership:** states declare which hexes they own, and borders follow from that. People can hold an area of hexes. Each hex has exactly one owner state and at most one holder. How holding is gained, transferred or revoked is set by each state's laws, and the GM applies them case by case.
+- **Routes run along hex edges:** roads are built along edges, and rivers and coasts follow them too. They form fast paths across the map. Trade, news, armies, migrants and plague all travel along routes at the route's speed; off-route movement crosses tiles at terrain speed.
+- State borders follow from which hexes a state owns.
 - **Information flow:** news travels with whoever moves along routes (merchants, messengers, soldiers, migrants), at their speed. Each retelling may lose detail or distort it (a 500-man skirmish becomes "a great battle"). Official couriers carry exact news faster but cost money. Since news has carriers, it can be intercepted or suppressed.
 - **MVP world size:** small and crowded: 8–12 states, ~50k people, AIs starting 1–4 months' travel apart. The number of settlements and how people spread across them are left to world generation and the situation; no fixed number.
 
@@ -321,7 +321,7 @@ About 55 entries: 14 known at the start, ~20 Iron, ~21 Classical.
 - Wars end through Stellaris-style war goals and war exhaustion (§10.2).
 - **Sieges, raids and naval battles** reuse the battle pattern:
   - **Siege:** a roll each month, with odds from food left inside, the walls, and the attacker's supply.
-  - **Raid:** a small battle plus looting of the triangles' stockpiles.
+  - **Raid:** a small battle plus looting of the hexes' stockpiles.
   - **Naval battle:** a battle at sea, with ships as equipment.
   - Unusual cases go to the GM (decision 45).
 
@@ -416,7 +416,7 @@ Output tokens are ~85–90% of the cost; caching barely moves the total. The rea
 | 16 | Pace | Fast, but a big leap takes several lives; exact speed tuned on test runs |
 | 17 | Economy | Short list of real materials (10–15) plus money |
 | 18 | Map source | Generated planet, new each run |
-| 19 | Map units | Flat triangle grid wrapping left–right (terrain, capabilities, owner); settlements are collections of triangles; routes run along triangle edges (replaces "settlements linked by routes") |
+| 19 | Map units | Flat hex grid wrapping left–right (terrain, capabilities, owner); settlements are collections of hexes; routes run along hex edges (replaces the earlier triangle grid, which replaced "settlements linked by routes") |
 | 20 | Time step | Months |
 | 21 | Events and disasters | Combination: rule-generated from conditions, plus GM decisions |
 | 22 | World size | Whole planet fixed at creation; people know only their own region at the start (fog of war) |
@@ -453,13 +453,13 @@ Output tokens are ~85–90% of the cost; caching barely moves the total. The rea
 | 53 | Succession | Succession law names the claimant; factions' reaction (GM-judged) decides crowned / disputed / regency / civil war (§10.8) |
 | 54 | Factions | No coded system; the GM decides factions, their demands and reactions |
 | 55 | Economy | Rules for stocks and flows (production, consumption, storage, local prices, taxes, goods on routes); GM for institutions, deals, monopolies |
-| 56 | Land ownership | States declare ownership of triangles (borders follow); people hold areas; one owner state and at most one holder per triangle; gaining, transferring and revoking holdings follow state law, applied by the GM |
-| 57 | Output and wealth | Holder keeps output minus state tax (rate by law); unheld triangles produce for the state; states and named people have purses and stockpiles |
+| 56 | Land ownership | States declare ownership of hexes (borders follow); people hold areas; one owner state and at most one holder per hex; gaining, transferring and revoking holdings follow state law, applied by the GM |
+| 57 | Output and wealth | Holder keeps output minus state tax (rate by law); unheld hexes produce for the state; states and named people have purses and stockpiles |
 | 58 | Trade | Merchants buy low and sell high along routes; busy paths become trade routes; states tax, protect or ban by law |
 | 59 | Information flow | News is carried by travelers along routes, distorted with each retelling; couriers are exact, faster and paid |
 | 60 | Organizations | Not in the MVP (states and people only); the "member of an organization it founded" rebirth path waits until they exist |
 | 61 | Sieges, raids, naval | Battle pattern: monthly siege rolls (food, walls, supply); raids are small battles plus looting; naval battles use ships as equipment; odd cases to the GM |
-| 62 | Triangle contents | Terrain, fertility, water, deposits, building slots (more later); output = workers × yield × tech; buildings take slots |
+| 62 | Hex contents | Terrain, elevation, temperature, fertility, water, deposits, building slots (more later); output = workers × yield × tech; buildings take slots |
 
 ## 15. Open questions
 
@@ -471,4 +471,4 @@ Output tokens are ~85–90% of the cost; caching barely moves the total. The rea
 
 ## 16. Architecture
 
-See [ARCHITECTURE.md](ARCHITECTURE.md): a Tauri desktop app with a Rust sim server (axum + reqwest), a Bun LLM server (Elysia, OpenAI and Anthropic SDKs) and a Preact UI, talking over localhost HTTP with protobuf bodies from one shared schema.
+See [ARCHITECTURE.md](ARCHITECTURE.md): a Tauri desktop app with a Rust sim server (axum + reqwest), a Bun LLM server (Elysia, OpenAI and Anthropic SDKs) and a Preact UI, talking over localhost HTTP with JSON bodies. Shared types are Rust structs exported to TypeScript with ts-rs.

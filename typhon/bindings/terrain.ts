@@ -7,33 +7,3 @@ export type LandCell = { terrain: Terrain, temp: number, u: number, v: number, }
 export type Terrain = { biome: Biome, elevation: number, };
 
 export type World = { cells: Array<LandCell>, width: number, height: number, };
-
-export type WorldGenConf = { 
-/**
- * range of min and max elevation
- */
-elevation_range: { start: number, end: number, }, perlin_noise_seed: number, 
-/**
- * number of noise layers
- */
-perlin_octaves: number, 
-/**
- * the amount of increase in amp per octave
- */
-perlin_frequency: number, 
-/**
- * lower makes smoother
- */
-perlin_persistence: number, 
-/**
- * temp at equator
- */
-max_temp: number, 
-/**
- * temp at polls
- */
-min_temp: number, 
-/**
- * how much colder the highest peak is than sea level
- */
-elevation_temp_drop: number, };

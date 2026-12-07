@@ -1,7 +1,8 @@
-import { axum, axum_port, log } from "./config"
+import { axum, axum_pid, axum_port, log } from "./config"
 import { startServer } from "./server"
 
 log.info({ axum_port }, "configured sim server at")
+log.info({ axum_pid }, "axum pid at")
 
 startServer()
 

@@ -5,3 +5,4 @@ dist/
 typhon/src/gen/
 typhon/ui/src/gen/
 .DS_Store
+CLAUDE.md

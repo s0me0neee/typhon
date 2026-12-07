@@ -55,7 +55,7 @@ async fn main() -> Result<()> {
         elevation_temp_drop: 40.0,
     };
     info!(seed = conf.perlin_noise_seed, "generating world");
-    let world = terrain::World::new(190, 117, &conf)?;
+    let world = terrain::World::new(210, 137, &conf)?;
     let sim: SharedSim = Arc::new(RwLock::new(Simulation::new(world)));
 
     let api = Router::new()

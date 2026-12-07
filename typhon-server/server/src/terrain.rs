@@ -135,7 +135,6 @@ impl World {
 
 // ops::Range because serde and ts-rs only support this
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export, export_to = ts_file!())]
 pub(crate) struct WorldGenConf {
     /// range of min and max elevation
     pub(crate) elevation_range: Range<f64>,

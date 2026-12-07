@@ -1,4 +1,5 @@
 import { TOML } from "bun"
+import { log } from "../src/config"
 
 const cwd = process.cwd()
 const conf = Bun.file(`${cwd}/conf.toml`)
@@ -51,11 +52,7 @@ const axum = Bun.spawn(
 	["cargo", "run", "-p", "server", elysia_port.toString()],
 	{
 		cwd,
-		env: {
-			...process.env,
-			PORT: axum_port.toString(),
-			...rust_log,
-		},
+		env: { ...process.env, PORT: axum_port.toString(), ...rust_log },
 		stdout: "inherit",
 		stderr: "inherit",
 	},
@@ -68,9 +65,41 @@ await Promise.race([
 	}),
 ])
 
-Bun.spawn(["bun", "run", `${elysia_path}/src/main.ts`, axum_port.toString()], {
-	cwd,
-	env: { ...process.env, PORT: elysia_port.toString(), ...bun_log },
-	stdout: "inherit",
-	stderr: "inherit",
-})
+const elysia = Bun.spawn(
+	[
+		"bun",
+		"run",
+		"--watch",
+		`${elysia_path}/src/main.ts`,
+		axum_port.toString(),
+		axum.pid.toString() ?? "",
+	],
+	{
+		cwd,
+		env: { ...process.env, PORT: elysia_port.toString(), ...bun_log },
+		stdout: "inherit",
+		stderr: "inherit",
+	},
+)
+
+function report(name: string, proc: Bun.Subprocess) {
+	const ru = proc.resourceUsage()
+	if (!ru) return
+	console.log(`${name}:`)
+	console.log(`  Max memory used: ${ru.maxRSS / 1e6} Mb`)
+	console.log(`  CPU time (user): ${Number(ru.cpuTime.user) / 1e6} s`)
+	console.log(`  CPU time (system): ${Number(ru.cpuTime.system) / 1e6} s`)
+}
+
+async function shutdown(signal: NodeJS.Signals) {
+	axum.kill(signal)
+	elysia.kill(signal)
+	await Promise.all([axum.exited, elysia.exited])
+	console.log("-".repeat(process.stdout.columns ?? 80))
+	report("axum", axum)
+	report("elysia", elysia)
+	process.exit(0)
+}
+
+process.once("SIGINT", shutdown)
+process.once("SIGTERM", shutdown)
