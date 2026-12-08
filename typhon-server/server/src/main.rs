@@ -46,16 +46,22 @@ async fn main() -> Result<()> {
 
     let conf = terrain::WorldGenConf {
         perlin_noise_seed: rand::random(),
-        elevation_range: -50.0..3100.0,
+        elevation_range: -2000.0..2500.0,
+        elevation_exponent: 1.4,
         perlin_octaves: 6,
         perlin_frequency: 0.018,
         perlin_persistence: 0.55,
-        min_temp: -30.0,
-        max_temp: 35.0,
+        water_humidity: 0.9,
+        humidity_falloff: 25.0,
+        rain_shadow: 2.0,
+        belt_dryness: 0.35,
+        wind_spread: 0.4,
+        min_temp: -35.0,
+        max_temp: 40.0,
         elevation_temp_drop: 40.0,
     };
     info!(seed = conf.perlin_noise_seed, "generating world");
-    let world = terrain::World::new(210, 137, &conf)?;
+    let world = terrain::World::new(500, 357, &conf)?;
     let sim: SharedSim = Arc::new(RwLock::new(Simulation::new(world)));
 
     let api = Router::new()

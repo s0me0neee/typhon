@@ -28,3 +28,27 @@ export function hex_path(
 	for (const [dx, dy] of HEX_CORNERS) ctx.lineTo(cx + dx, cy + dy)
 	ctx.closePath()
 }
+
+export function pixel_to_cell(
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+): [number, number] | undefined {
+	const px = x - HEX_W / 2
+	const py = y - HEX_R
+	const fq = ((Math.sqrt(3) / 3) * px - py / 3) / HEX_R
+	const fr = ((2 / 3) * py) / HEX_R
+	const fs = -fq - fr
+	let q = Math.round(fq)
+	let r = Math.round(fr)
+	const s = Math.round(fs)
+	const dq = Math.abs(q - fq)
+	const dr = Math.abs(r - fr)
+	const ds = Math.abs(s - fs)
+	if (dq > dr && dq > ds) q = -r - s
+	else if (dr > ds) r = -q - s
+	if (r < 0 || r >= height) return undefined
+	const u = q + (r - (r & 1)) / 2
+	return [((u % width) + width) % width, r]
+}

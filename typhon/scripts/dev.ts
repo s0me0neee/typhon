@@ -33,7 +33,21 @@ const ts_bindgen = Bun.spawn(
 	},
 )
 
-console.log(`INFO: Ts bindgen exited with code ${await ts_bindgen.exited}`)
+const bindgen_code = await ts_bindgen.exited
+if (bindgen_code !== 0) {
+	throw Error(`ts bindgen failed with code ${bindgen_code}`)
+}
+
+const typecheck = Bun.spawn(["bun", "run", "typecheck"], {
+	cwd,
+	stdout: "inherit",
+	stderr: "inherit",
+})
+const typecheck_code = await typecheck.exited
+if (typecheck_code !== 0) {
+	throw Error(`typecheck failed with code ${typecheck_code}`)
+}
+console.log("INFO: bindings exported, typecheck passed")
 
 console.log("-".repeat(process.stdout.columns ?? 80))
 async function waitFor(url: string, timeoutMs = 120_000) {

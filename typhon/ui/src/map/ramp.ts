@@ -18,6 +18,14 @@ export const THERMAL: Ramp = [
 	[128, 9, 2],
 ]
 
+export const HUMID: Ramp = [
+	[255, 255, 217],
+	[199, 233, 180],
+	[65, 182, 196],
+	[34, 94, 168],
+	[8, 29, 88],
+]
+
 export function ramp_color(ramp: Ramp, t: number): string {
 	const p = Math.min(Math.max(t, 0), 1) * (ramp.length - 1)
 	const i = Math.min(Math.floor(p), ramp.length - 2)

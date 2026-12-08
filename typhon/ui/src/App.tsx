@@ -14,11 +14,13 @@ export function App() {
 		get_world().then(setWorld)
 	}, [])
 	return (
-		<>
-			<StepButton />
-			<LayerToggle layer={layer} setLayer={setLayer} />
-			<ServerUsage />
+		<div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+			<div>
+				<StepButton />
+				<LayerToggle layer={layer} setLayer={setLayer} />
+				<ServerUsage />
+			</div>
 			{world ? <WorldMap world={world} layer={layer} /> : <p>loading…</p>}
-		</>
+		</div>
 	)
 }
