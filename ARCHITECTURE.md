@@ -166,9 +166,11 @@ A plain library with one `World` struct that owns all state, and systems as free
 
 **World generation** (`world_gen.rs`, after [Red Blob Games](https://www.redblobgames.com/maps/terrain-from-noise/)):
 
-1. **Elevation:** fBm Perlin noise (`noise` crate), sampled on a cylinder (column → angle) so the map wraps left–right without a seam. Values are stretched to fill `WorldGenConf::elevation_range`.
-2. **Biome** by elevation quantile: lowest 42 % water, then plain to 78 %, wood to 92 %, hill above. `Desert` exists but is not assigned yet.
-3. **Temperature:** `max_temp` at the equator falling to `min_temp` at the poles (exponent 0.7, so the warm band is wide), minus up to `elevation_temp_drop` for height above sea level.
+1. **Elevation:** fBm Perlin noise (`noise` crate), sampled on a cylinder (column → angle) so the map wraps left–right without a seam. Values are stretched so sea level sits at 0 m: the lowest 42 % map from `elevation_range.start` to 0, the rest from 0 to `elevation_range.end` (the range must span 0). Height and depth are raised to `elevation_exponent` (2 by default), so coasts and shelves are flat and relief is concentrated in mountains and deep sea.
+2. **Landform** by elevation quantile: `Hills` from 85 %, `Mountains` from 95 %, `Flat` otherwise. It is separate from the biome, so a wooded hill is possible.
+3. **Temperature:** `max_temp` at the equator falling to `min_temp` at the poles as cos(latitude), flat near the equator, minus up to `elevation_temp_drop` for height above sea level.
+4. **Humidity:** prevailing winds by latitude band (westward below 30° and above 60°, eastward between) carry moisture from the sea inland. Over land it decays toward a small recycled floor (`humidity_falloff` cells per e-fold), high ground caps what can pass (`rain_shadow`), and sideways spread (`wind_spread`) smooths it. Latitude belts (`belt_dryness`) make the equator and 60° wetter, 30° and the poles drier. Solved by iterating over the whole grid, so it wraps without seams.
+5. **Biome**, assigned last because it needs temperature and humidity. Water: `Lake` (water bodies of at most 0.05 % of cells), `Coast` (shallower than 50 m), `Ocean`. Land: a match on heat band (frozen < −20 °C, cold < 3 °C, temperate < 20 °C, hot) × moisture band (arid < 0.17, dry < 0.25, moist < 0.4, wet) gives Ice, Tundra, Taiga, Plain, Wood, Steppe, Desert, Savanna or Jungle; low, flat, very wet ground is `Marsh`.
 
 All knobs live in `WorldGenConf`. The seed is random per launch and logged at startup.
 
