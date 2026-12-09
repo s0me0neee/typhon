@@ -8,10 +8,12 @@ use noise::Fbm;
 use noise::MultiFractal;
 use noise::NoiseFn;
 use noise::Perlin;
+use rayon::prelude::*;
 use std::cmp::max;
 use std::cmp::min;
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_3, FRAC_PI_6};
 use std::f64::consts::TAU;
+use tracing::instrument;
 
 pub fn clamp<T: std::cmp::Ord>(value: T, range: std::range::Range<T>) -> T {
     min(max(value, range.start), range.end)
@@ -19,6 +21,7 @@ pub fn clamp<T: std::cmp::Ord>(value: T, range: std::range::Range<T>) -> T {
 
 const SEA_SHARE: f64 = 0.42;
 
+#[instrument(skip_all)]
 pub fn world_gen(world: &mut World, conf: &WorldGenConf) -> Result<()> {
     let fbm = Fbm::<Perlin>::new(conf.perlin_noise_seed)
         .set_octaves(conf.perlin_octaves)
@@ -114,10 +117,10 @@ const COAST_DEPTH: f32 = -50.0;
 const LAKE_MAX_SHARE: f64 = 0.0005;
 const FROZEN_BELOW: f32 = -20.0;
 const COLD_BELOW: f32 = 3.0;
-const HOT_FROM: f32 = 20.0;
+const HOT_FROM: f32 = 24.0;
 const ARID_BELOW: f32 = 0.17;
 const DRY_BELOW: f32 = 0.25;
-const WET_FROM: f32 = 0.4;
+const WET_FROM: f32 = 0.5;
 const MARSH_HUMIDITY: f32 = 0.5;
 const MARSH_MAX_ELEVATION: f32 = 30.0;
 
@@ -166,7 +169,8 @@ fn land_biome(c: &LandCell) -> Biome {
         (Heat::Temperate, Moisture::Dry) => Biome::Steppe,
         (Heat::Temperate, Moisture::Moist) => Biome::Plain,
         (Heat::Temperate, Moisture::Wet) => Biome::Wood,
-        (Heat::Hot, Moisture::Dry | Moisture::Moist) => Biome::Savanna,
+        (Heat::Hot, Moisture::Dry) => Biome::Savanna,
+        (Heat::Hot, Moisture::Moist) => Biome::Wood,
         (Heat::Hot, Moisture::Wet) => Biome::Jungle,
     }
 }
@@ -246,30 +250,30 @@ fn humidity(world: &mut World, conf: &WorldGenConf, water: f32, peak: f32) {
 
     let mut air: Vec<f32> =
         world.cells.iter().map(|c| rows[c.v as usize].0).collect();
+    let mut next = air.clone();
     let iterations = (4.0 * conf.humidity_falloff).ceil() as usize;
     for _ in 0..iterations {
-        air = world
-            .cells
-            .iter()
-            .map(|c| {
-                let (sea_air, wind) = rows[c.v as usize];
-                if c.terrain.elevation < water {
-                    return sea_air;
-                }
-                let row = c.v as usize * w;
-                let upwind =
-                    row + (c.u as i32 - wind).rem_euclid(w as i32) as usize;
-                let (sum, n) = neighbors(c.u, c.v, world)
-                    .map(|(nu, nv)| air[nv as usize * w + nu as usize])
-                    .fold((0.0, 0.0), |(s, n), x| (s + x, n + 1.0));
-                let incoming = (1.0 - conf.wind_spread) * air[upwind]
-                    + conf.wind_spread * sum / n;
-                let recycled = sea_air * LAND_RECYCLING;
-                let carried = recycled + (incoming - recycled).max(0.0) * decay;
-                let height = (c.terrain.elevation - water).max(0.0) / relief;
-                carried.min(sea_air * (-conf.rain_shadow * height).exp())
-            })
-            .collect();
+        let prev = &air;
+        next.par_iter_mut().zip(&world.cells).for_each(|(out, c)| {
+            let (sea_air, wind) = rows[c.v as usize];
+            if c.terrain.elevation < water {
+                *out = sea_air;
+                return;
+            }
+            let row = c.v as usize * w;
+            let upwind =
+                row + (c.u as i32 - wind).rem_euclid(w as i32) as usize;
+            let (sum, n) = neighbors(c.u, c.v, world)
+                .map(|(nu, nv)| prev[nv as usize * w + nu as usize])
+                .fold((0.0, 0.0), |(s, n), x| (s + x, n + 1.0));
+            let incoming = (1.0 - conf.wind_spread) * prev[upwind]
+                + conf.wind_spread * sum / n;
+            let recycled = sea_air * LAND_RECYCLING;
+            let carried = recycled + (incoming - recycled).max(0.0) * decay;
+            let height = (c.terrain.elevation - water).max(0.0) / relief;
+            *out = carried.min(sea_air * (-conf.rain_shadow * height).exp());
+        });
+        std::mem::swap(&mut air, &mut next);
     }
 
     for (c, a) in world.cells.iter_mut().zip(air) {

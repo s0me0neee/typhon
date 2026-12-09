@@ -39,6 +39,7 @@ async fn main() -> Result<()> {
                 EnvFilter::new("server=debug,tower_http=info")
             }),
         )
+        .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)
         .init();
 
     let port = env::var("PORT")?;
@@ -61,7 +62,7 @@ async fn main() -> Result<()> {
         elevation_temp_drop: 40.0,
     };
     info!(seed = conf.perlin_noise_seed, "generating world");
-    let world = terrain::World::new(500, 357, &conf)?;
+    let world = terrain::World::new(500, 301, &conf)?;
     let sim: SharedSim = Arc::new(RwLock::new(Simulation::new(world)));
 
     let api = Router::new()

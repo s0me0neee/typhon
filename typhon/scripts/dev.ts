@@ -63,7 +63,7 @@ async function waitFor(url: string, timeoutMs = 120_000) {
 }
 
 const axum = Bun.spawn(
-	["cargo", "run", "-p", "server", elysia_port.toString()],
+	["cargo", "run", "--release", "-p", "server", elysia_port.toString()],
 	{
 		cwd,
 		env: { ...process.env, PORT: axum_port.toString(), ...rust_log },
@@ -109,7 +109,7 @@ async function shutdown(signal: NodeJS.Signals) {
 	axum.kill(signal)
 	elysia.kill(signal)
 	await Promise.all([axum.exited, elysia.exited])
-	console.log("-".repeat(process.stdout.columns ?? 80))
+	console.log("-".repeat((process.stdout.columns ?? 80) - 2))
 	report("axum", axum)
 	report("elysia", elysia)
 	process.exit(0)
